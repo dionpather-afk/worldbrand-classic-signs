@@ -7,7 +7,7 @@ Run:  python3 _build/build.py            (preview build: noindex, GitHub Pages b
 All pages are generated from the data below so header/footer/branding stay identical.
 Folders starting with "_" are not published by GitHub Pages.
 """
-import json, os, sys, html, shutil
+import json, os, sys, html, shutil, re, datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIVE = '--live' in sys.argv
@@ -38,6 +38,68 @@ ADDR_ONE_LINE = f"{BIZ['street']}, {BIZ['city']}, {BIZ['postal']}"
 WA_LINK = f"https://wa.me/{BIZ['wa']}?text=" + 'Hi%20Worldbrand%20Classic%20Signs%2C%20I%27d%20like%20a%20quote%20for%20a%20sign.'
 
 e = html.escape
+
+# ------------------------------------------------------------------ images (WebP + sizes, v2.1)
+IMG_DIR = os.path.join(SRC, 'assets', 'img')
+_DIMS = {}
+def _variants():
+    """Create WebP copies (800w and 1400w) of every photo and small logo versions. Idempotent."""
+    from PIL import Image
+    for f in sorted(os.listdir(IMG_DIR)):
+        if not f.endswith('.jpg') or f == 'og-image.jpg':
+            continue
+        name = f[:-4]
+        im = Image.open(os.path.join(IMG_DIR, f)).convert('RGB')
+        _DIMS[name] = im.size
+        for w in (800, 1400):
+            out = os.path.join(IMG_DIR, f'{name}-{w}.webp')
+            if w == 1400 and im.width <= 800:
+                continue
+            if not os.path.exists(out):
+                v = im.copy()
+                v.thumbnail((w, w * 4))
+                v.save(out, 'WEBP', quality=72, method=6)
+    logo = Image.open(os.path.join(IMG_DIR, 'wcs-logo.png')).convert('RGBA')
+    _DIMS['wcs-logo'] = logo.size
+    for w in (160, 300, 600):
+        out = os.path.join(IMG_DIR, f'wcs-logo-{w}.webp')
+        if not os.path.exists(out):
+            v = logo.copy(); v.thumbnail((w, w * 2)); v.save(out, 'WEBP', quality=85, method=6)
+        outp = os.path.join(IMG_DIR, f'wcs-logo-{w}.png')
+        if not os.path.exists(outp):
+            v = logo.copy(); v.thumbnail((w, w * 2)); v.save(outp, optimize=True)
+
+def _photo(m):
+    name, rest = m.group(1), m.group(2)
+    w, h = _DIMS.get(name, (1400, 1050))
+    srcset = f'assets/img/{name}-800.webp 800w' + (f', assets/img/{name}-1400.webp 1400w' if w > 800 else '')
+    sizes = '(max-width: 640px) 100vw, (max-width: 1020px) 50vw, 33vw'
+    if 'width=' not in rest:
+        rest = f' width="{w}" height="{h}"' + rest
+    if 'decoding=' not in rest:
+        rest += ' decoding="async"'
+    return (f'<picture><source type="image/webp" srcset="{srcset}" sizes="{sizes}">'
+            f'<img src="assets/img/{name}.jpg"{rest}></picture>')
+
+def _logo(m):
+    attrs = m.group(1)
+    wm = re.search(r'width="(\d+)"', attrs)
+    disp = int(wm.group(1)) if wm else 150
+    pick = 160 if disp <= 80 else 300 if disp <= 150 else 600
+    lw, lh = _DIMS.get('wcs-logo', (900, 731))
+    attrs = re.sub(r'height="\d+"', f'height="{round(disp * lh / lw)}"', attrs)
+    return (f'<picture><source type="image/webp" srcset="assets/img/wcs-logo-{pick}.webp">'
+            f'<img src="assets/img/wcs-logo-{pick}.png"{attrs}></picture>')
+
+def optimise(doc):
+    doc = re.sub(r'<img src="assets/img/((?!wcs-logo)[a-z0-9-]+)\.jpg"([^>]*)>', _photo, doc)
+    doc = re.sub(r'<img src="assets/img/wcs-logo\.png"([^>]*)>', _logo, doc)
+    # page-hero backgrounds: WebP first, JPG fallback for very old browsers
+    doc = re.sub(r"style=\"background-image:url\('assets/img/([a-z0-9-]+)\.jpg'\)\"",
+                 lambda m: (f"style=\"background-image:url('assets/img/{m.group(1)}.jpg');"
+                            f"background-image:image-set(url('assets/img/{m.group(1)}-800.webp') type('image/webp'),"
+                            f" url('assets/img/{m.group(1)}.jpg') type('image/jpeg'))\""), doc)
+    return doc
 
 # ------------------------------------------------------------------ icons
 ICON = {
@@ -150,10 +212,67 @@ TESTIMONIALS = [
  ('Professional team, fair price, and the lightbox still looks brand new. Highly recommended.','Salon owner','Durban'),
 ]
 
+FAQS = [
+ ("What signs does Worldbrand Classic Signs make?",
+  "We design, fabricate and install 3D fabricated signs, billboards, pylon signs, perspex signs, lightboxes, digital printing, wallpaper and wall branding, and vehicle branding."),
+ ("Where is Worldbrand Classic Signs based?",
+  "We are based at 25 Sedgemoor Pl, Woodlands, Durban, 4004, in KwaZulu-Natal, South Africa."),
+ ("Which areas do you work in?",
+  "We are based in Durban and have completed projects across KwaZulu-Natal, including five Pizza Hut outlets, and in the North West Province. Contact us about your location."),
+ ("Do you design, make and install the signs yourselves?",
+  "Yes. We start with design sessions, our team fabricates the sign in our workshop, and we handle the installation."),
+ ("Do you make illuminated signs?",
+  "Yes. We make illuminated 3D letters, lightboxes, custom light signs and illuminated pylons, as well as non-illuminated signs."),
+ ("Can you handle large or multi-site projects?",
+  "Yes. We take on small and large projects, from a single shopfront to multi-site rollouts such as five Pizza Hut outlets in KwaZulu-Natal."),
+ ("Do you work with government and public-sector clients?",
+  "Yes. We branded the Ba-Ga Mothibi Community Health Centre for the North West Department of Health, including entrance signage, an information pylon and wayfinding."),
+ ("How long has Worldbrand Classic Signs been in business?",
+  "Worldbrand Classic Signs was established in 2019 and is a registered company (Reg. No. 2021/117042/07)."),
+ ("How do I get a quote?",
+  "Use the quote form on our website, which sends your details to us on WhatsApp, or call or WhatsApp +27 81 400 2417, or email info@worldbrandclassicsigns.co.za."),
+]
+
+def faq_schema(items):
+    return {"@type": "FAQPage", "mainEntity": [
+        {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in items]}
+
+def faq_html(items):
+    return ''.join(f'<details class="faq reveal"><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in items)
+
+LLMS_TXT = """# Worldbrand Classic Signs
+
+> Durban, South Africa sign company (est. 2019, Reg. No. 2021/117042/07) that designs, fabricates and installs custom signage: 3D fabricated signs, billboards, pylon signs, perspex signs, lightboxes, digital printing, wallpaper and vehicle branding.
+
+- Address: 25 Sedgemoor Pl, Woodlands, Durban, 4004, KwaZulu-Natal, South Africa
+- Phone / WhatsApp: +27 81 400 2417
+- Email: info@worldbrandclassicsigns.co.za
+- Instagram: @worldbrandsigns · TikTok: @worldbrands1
+- Notable work: five Pizza Hut outlets in KwaZulu-Natal; Ba-Ga Mothibi Community Health Centre for the North West Department of Health; Prince Wholesalers; Saranos; Phoenix Tyres; Atlas Battery; Seaview Liquors; Bio Tech Fuel & Gas.
+
+## Pages
+- [Home](https://worldbrandclassicsigns.co.za/)
+- [About](https://worldbrandclassicsigns.co.za/about.html)
+- [Services](https://worldbrandclassicsigns.co.za/services.html)
+- [3D Fabricated Signs](https://worldbrandclassicsigns.co.za/3d-fabricated-signs.html)
+- [Billboards](https://worldbrandclassicsigns.co.za/billboards.html)
+- [Pylon Signs](https://worldbrandclassicsigns.co.za/pylon-signs.html)
+- [Perspex Signs](https://worldbrandclassicsigns.co.za/perspex-signs.html)
+- [Lightboxes](https://worldbrandclassicsigns.co.za/lightboxes.html)
+- [Digital Printing](https://worldbrandclassicsigns.co.za/digital-printing.html)
+- [Wallpaper & Wall Branding](https://worldbrandclassicsigns.co.za/wallpaper.html)
+- [Vehicle Branding](https://worldbrandclassicsigns.co.za/vehicle-branding.html)
+- [Projects](https://worldbrandclassicsigns.co.za/projects.html)
+- [Clients](https://worldbrandclassicsigns.co.za/clients.html)
+- [FAQs](https://worldbrandclassicsigns.co.za/faq.html)
+- [Get a quote](https://worldbrandclassicsigns.co.za/quote.html)
+- [Contact](https://worldbrandclassicsigns.co.za/contact.html)
+"""
+
 NAV = [('index.html','Home'),('about.html','About'),('services.html','Services'),('projects.html','Projects'),('clients.html','Clients'),('contact.html','Contact')]
 
 # ------------------------------------------------------------------ layout
-def head(title, desc, page, base=None):
+def head(title, desc, page, base=None, extra_head=''):
     t = f"{title} | {BIZ['name']}" if page != 'index.html' else f"{BIZ['name']} — 3D Signs, Lightboxes & Branding in Durban"
     robots = '<meta name="robots" content="index,follow">' if LIVE else '<meta name="robots" content="noindex,nofollow">'
     # Since go-live (2 Dec 2026) the GitHub Pages preview forwards every page to the live domain.
@@ -179,6 +298,13 @@ def head(title, desc, page, base=None):
 <link rel="canonical" href="{canon}">
 <meta name="theme-color" content="#050507">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Worldbrand Classic Signs">
+<meta property="og:locale" content="en_ZA">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{e(t)}">
+<meta name="twitter:description" content="{e(desc)}">
+<meta name="twitter:image" content="{LIVE_URL}assets/img/og-image.jpg">
+{extra_head}
 <meta property="og:title" content="{e(t)}">
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:image" content="{SITE_URL}assets/img/og-image.jpg">
@@ -224,11 +350,11 @@ def footer():
      <a href="{BIZ['tiktok']}" target="_blank" rel="noopener" aria-label="TikTok">{ICON['tt']}</a>
     </div>
    </div>
-   <div><h4>Services</h4><ul>{svc}</ul></div>
-   <div><h4>Explore</h4><ul>
+   <div><p class="foot-h">Services</p><ul>{svc}</ul></div>
+   <div><p class="foot-h">Explore</p><ul>
     <li><a href="about.html">About us</a></li><li><a href="projects.html">Projects</a></li><li><a href="clients.html">Clients</a></li>
-    <li><a href="quote.html">Get a quote</a></li><li><a href="contact.html">Contact</a></li><li><a href="privacy.html">Privacy policy</a></li></ul></div>
-   <div><h4>Get in touch</h4><ul>
+    <li><a href="quote.html">Get a quote</a></li><li><a href="contact.html">Contact</a></li><li><a href="faq.html">FAQs</a></li><li><a href="privacy.html">Privacy policy</a></li></ul></div>
+   <div><p class="foot-h">Get in touch</p><ul>
     <li><a href="tel:{BIZ['phone_tel']}">{BIZ['phone_display']}</a></li>
     <li><a href="{WA_LINK}" target="_blank" rel="noopener">WhatsApp us</a></li>
     <li><a href="mailto:{BIZ['email']}">{BIZ['email']}</a></li>
@@ -295,6 +421,36 @@ STEPS = '''<div class="steps">
  <div class="step reveal"><h3>Install</h3><p>Seamless, safe installation — positioned for maximum impact.</p></div>
  <div class="step reveal"><h3>Support</h3><p>Open communication throughout, and we're here after the lights go on.</p></div>
 </div>'''
+
+BIZ_ID = LIVE_URL + '#business'
+
+def schema_graph(page, title, crumbs=None, extra=None):
+    """JSON-LD for every page: the business, the website, this page, breadcrumbs, plus page extras."""
+    url = LIVE_URL + ('' if page == 'index.html' else page)
+    graph = [
+        {"@type": ["LocalBusiness", "Organization"], "@id": BIZ_ID, "name": BIZ['name'],
+         "alternateName": ["WCS", "World Brand Classic Signs"], "url": LIVE_URL,
+         "logo": LIVE_URL + "assets/img/wcs-logo-600.png", "image": LIVE_URL + "assets/img/og-image.jpg",
+         "description": "Durban sign company that designs, fabricates and installs 3D signs, lightboxes, pylons, billboards, perspex signs, digital printing, wallpaper and vehicle branding.",
+         "telephone": BIZ['phone_tel'], "email": BIZ['email'], "foundingDate": BIZ['est'],
+         "address": {"@type": "PostalAddress", "streetAddress": BIZ['street'], "addressLocality": BIZ['city'],
+                     "postalCode": BIZ['postal'], "addressRegion": BIZ['region'], "addressCountry": "ZA"},
+         "areaServed": [{"@type": "AdministrativeArea", "name": "KwaZulu-Natal"}, {"@type": "AdministrativeArea", "name": "North West"}],
+         "sameAs": [BIZ['instagram'], BIZ['tiktok']],
+         "knowsAbout": [x['name'] for x in SERVICES]},
+        {"@type": "WebSite", "@id": LIVE_URL + "#website", "url": LIVE_URL, "name": BIZ['name'],
+         "inLanguage": "en-ZA", "publisher": {"@id": BIZ_ID}},
+        {"@type": "WebPage", "@id": url + "#webpage", "url": url, "name": title, "inLanguage": "en-ZA",
+         "isPartOf": {"@id": LIVE_URL + "#website"}, "about": {"@id": BIZ_ID}},
+    ]
+    if crumbs:
+        items = [{"@type": "ListItem", "position": 1, "name": "Home", "item": LIVE_URL}]
+        for i, (href, name) in enumerate(crumbs, start=2):
+            items.append({"@type": "ListItem", "position": i, "name": name, "item": LIVE_URL + href})
+        graph.append({"@type": "BreadcrumbList", "itemListElement": items})
+    if extra:
+        graph.extend(extra)
+    return '<script type="application/ld+json">' + json.dumps({"@context": "https://schema.org", "@graph": graph}) + '</script>'
 
 def jsonld():
     data = {
@@ -400,8 +556,14 @@ def page_home():
  </div>
 </section>
 {reviews}
+<section>
+ <div class="wrap" style="max-width:900px">
+  <div class="section-head center reveal"><p class="eyebrow">Quick answers</p><h2 class="chrome">Frequently asked questions</h2></div>
+  {faq_html(FAQS[:4])}
+  <div class="btn-row" style="justify-content:center"><a class="btn btn-ghost" href="faq.html">All FAQs</a></div>
+ </div>
+</section>
 {cta()}
-{jsonld()}
 '''
     return ('index.html', 'Home', 'Worldbrand Classic Signs, Durban: 3D fabricated signs, lightboxes, pylons, billboards, perspex signs, digital printing, wallpaper and vehicle branding. Designed, built and installed.', body)
 
@@ -678,6 +840,15 @@ def page_contact():
 '''
     return ('contact.html','Contact','Contact Worldbrand Classic Signs — 25 Sedgemoor Pl, Woodlands, Durban. Call or WhatsApp +27 81 400 2417 or email info@worldbrandclassicsigns.co.za.', body)
 
+def page_faq():
+    body = page_hero('<span class="chrome">Frequently asked</span> <span class="neon">questions</span>',
+        'Straight answers about our signs, where we work and how to get a quote.',
+        'phoenix-tyres-install', [('index.html','Home'),('','FAQs')]) + f'''
+<section><div class="wrap" style="max-width:900px">{faq_html(FAQS)}</div></section>
+{cta()}
+'''
+    return ('faq.html','FAQs','Frequently asked questions about Worldbrand Classic Signs, Durban: signs we make, areas we serve, illuminated signs, installation and how to get a quote.', body)
+
 def page_privacy():
     body = page_hero('<span class="chrome">Privacy</span> <span class="neon">policy</span>',
         'How we handle your personal information, in line with the Protection of Personal Information Act (POPIA).',
@@ -712,27 +883,59 @@ def page_404():
 
 # ------------------------------------------------------------------ build
 def build():
+    _variants()
     if LIVE:
         shutil.rmtree(OUT, ignore_errors=True)
         shutil.copytree(os.path.join(SRC, 'assets'), os.path.join(OUT, 'assets'))
         shutil.copy(os.path.join(SRC, '_build', 'htaccess.live'), os.path.join(OUT, '.htaccess'))
     pages = [page_home(), page_about(), page_services()] + [page_service(s) for s in SERVICES] + \
-            [page_projects(), page_clients(), page_quote(), page_contact(), page_privacy(), page_404()]
+            [page_projects(), page_clients(), page_quote(), page_contact(), page_faq(), page_privacy(), page_404()]
     urls = []
     for p in pages:
         fname, title, desc, body = p[0], p[1], p[2], p[3]
         navkey = (p[4] + fname) if len(p) > 4 and p[4] else fname
         base = p[5] if len(p) > 5 else None
-        out = head(title, desc, fname, base) + header(navkey) + body + footer()
+        svc = next((x for x in SERVICES if x['slug'] + '.html' == fname), None)
+        extra, crumbs = [], None
+        if svc:
+            crumbs = [('services.html', 'Services'), (fname, svc['name'])]
+            extra.append({"@type": "Service", "name": svc['name'], "description": svc['short'],
+                          "serviceType": svc['name'], "provider": {"@id": BIZ_ID},
+                          "areaServed": {"@type": "AdministrativeArea", "name": "KwaZulu-Natal"},
+                          "url": LIVE_URL + fname})
+        elif fname not in ('index.html', '404.html'):
+            crumbs = [(fname, title)]
+        if fname == 'faq.html':
+            extra.append(faq_schema(FAQS))
+        if fname == 'index.html':
+            extra.append(faq_schema(FAQS[:4]))
+        schema = '' if fname == '404.html' else schema_graph(fname, title, crumbs, extra)
+        hero = re.search(r"background-image:url\('assets/img/([a-z0-9-]+)\.jpg'\)", body)
+        preload = f'<link rel="preload" as="image" type="image/webp" href="assets/img/{hero.group(1)}-800.webp">' if hero else ''
+        out = optimise(head(title, desc, fname, base, preload) + header(navkey) + body + schema + footer())
         with open(os.path.join(OUT, fname), 'w', encoding='utf-8') as f:
             f.write(out)
         if fname != '404.html':
             urls.append(SITE_URL + ('' if fname == 'index.html' else fname))
     with open(os.path.join(OUT, 'sitemap.xml'), 'w') as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-                ''.join(f'  <url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n')
+                ''.join(f'  <url><loc>{u}</loc><lastmod>{datetime.date.today().isoformat()}</lastmod></url>\n' for u in urls) + '</urlset>\n')
     with open(os.path.join(OUT, 'robots.txt'), 'w') as f:
         f.write(f'User-agent: *\nAllow: /\nSitemap: {SITE_URL}sitemap.xml\n' if LIVE else 'User-agent: *\nDisallow: /\n')
+    if LIVE:
+        with open(os.path.join(OUT, 'llms.txt'), 'w') as f:
+            f.write(LLMS_TXT)
+        os.makedirs(os.path.join(OUT, '.well-known'), exist_ok=True)
+        exp = (datetime.date.today() + datetime.timedelta(days=365)).isoformat()
+        with open(os.path.join(OUT, '.well-known', 'security.txt'), 'w') as f:
+            f.write(f"Contact: mailto:{BIZ['email']}\nExpires: {exp}T00:00:00.000Z\nPreferred-Languages: en\nCanonical: {LIVE_URL}.well-known/security.txt\n")
+        css = open(os.path.join(OUT, 'assets', 'css', 'style.css')).read()
+        css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
+        css = re.sub(r'\s*\n\s*', '', css)
+        css = re.sub(r'\s*([{};:,>])\s*', r'\1', css).replace(';}', '}')
+        open(os.path.join(OUT, 'assets', 'css', 'style.css'), 'w').write(css)
+        # the 650 KB master logo is only a build source; pages use the small WebP/PNG versions
+        os.remove(os.path.join(OUT, 'assets', 'img', 'wcs-logo.png'))
     print(f'Built {len(pages)} pages ({"LIVE" if LIVE else "PREVIEW"})')
 
 if __name__ == '__main__':

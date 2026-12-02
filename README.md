@@ -60,6 +60,7 @@ On Xneelo: keep the previous release zip; re-upload it to roll back.
 |---|---|---|
 | v1.0-preview | 11 Nov 2026 | Proposal on GitHub Pages |
 | v1.1 | 11 Nov 2026 | 4 real jobs added |
+| v2.1 | 2 Dec 2026 | Speed: WebP images in 2 sizes, 650 KB logo replaced by 10–60 KB versions, image sizes set. SEO/AEO: FAQ page + home FAQ, structured data on every page (business, breadcrumbs, services, FAQ), Twitter/OG tags, llms.txt, sitemap dates. Security: CSP header, HSTS incl. subdomains, COOP, security.txt, server signature off, backup page blocked. Mobile: long email wraps on 320 px phones. Lighthouse mobile: 94–98 speed, 100 accessibility/best practice/SEO |
 | v2.0-live | 2 Dec 2026 | Live on worldbrandclassicsigns.co.za. Demo reviews removed, info@worldbrandclassicsigns.co.za, .htaccess (https, www, 404, security, caching) |
 
 ## How to deploy an update to Xneelo (no passwords in GitHub)

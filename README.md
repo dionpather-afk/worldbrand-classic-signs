@@ -4,7 +4,7 @@ Client website for **Worldbrand Classic Signs (WCS)**, Durban, built by **Talent
 This repository on GitHub is the single source of truth for the site.
 
 - **Preview (proposal) link:** https://dionpather-afk.github.io/worldbrand-classic-signs/
-- **Future live domain:** www.worldbrandsigns.co.za (domain not yet registered/active as at 11 Nov 2026)
+- **Live domain:** https://worldbrandclassicsigns.co.za (registered on Xneelo by TLC, Dec 2026)
 - **Delivery route:** TLC Website Delivery Blueprint, Route B (code-first): GitHub Pages preview → client approval + deposit → domain + Xneelo hosting → deploy → client sign-off → Dion's go-ahead → live.
 
 ## Look & feel

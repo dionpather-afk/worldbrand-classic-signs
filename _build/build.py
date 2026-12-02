@@ -7,12 +7,14 @@ Run:  python3 _build/build.py            (preview build: noindex, GitHub Pages b
 All pages are generated from the data below so header/footer/branding stay identical.
 Folders starting with "_" are not published by GitHub Pages.
 """
-import json, os, sys, html
+import json, os, sys, html, shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIVE = '--live' in sys.argv
+SRC = ROOT
+OUT = os.path.join(ROOT, '_dist') if LIVE else ROOT  # live build goes to _dist (not published by GitHub Pages)
 BASE_404 = '/' if LIVE else '/worldbrand-classic-signs/'
-SITE_URL = 'https://www.worldbrandsigns.co.za/' if LIVE else 'https://dionpather-afk.github.io/worldbrand-classic-signs/'
+SITE_URL = 'https://worldbrandclassicsigns.co.za/' if LIVE else 'https://dionpather-afk.github.io/worldbrand-classic-signs/'
 
 BIZ = {
     'name': 'Worldbrand Classic Signs',
@@ -20,7 +22,7 @@ BIZ = {
     'phone_display': '+27 81 400 2417',
     'phone_tel': '+27814002417',
     'wa': '27814002417',
-    'email': 'info@worldbrandsigns.co.za',
+    'email': 'info@worldbrandclassicsigns.co.za',
     'street': '25 Sedgemoor Pl, Woodlands',
     'city': 'Durban',
     'postal': '4004',
@@ -304,6 +306,14 @@ def page_home():
     marquee = ''.join(f'<span>{e(b)}</span>' for b in BRANDS_MARQUEE) * 2
     featured = [p for p in PROJECTS if p[0] in ('bio-tech-pylon','phoenix-tyres-install','pizza-hut-malvern','atlas-battery-shopfront','seaview-liquors-shopfront','prince-wholesalers-night','iphone-drip-illuminated','ba-ga-mothibi-pylon','cold-meat-deli-lightbox')]
     tests = ''.join(f'''<div class="card quote-card reveal"><div class="stars">★★★★★</div><blockquote>“{e(q)}”</blockquote><p class="who">{e(w)}<small>{e(l)}</small></p></div>''' for q, w, l in TESTIMONIALS)
+    # Demo reviews show only on the preview build; the live site shows none until real reviews arrive.
+    reviews = '' if LIVE else f'''<section class="alt">
+ <div class="wrap">
+  <div class="section-head center reveal"><p class="eyebrow">Kind words</p><h2 class="chrome">What clients say <span class="demo-chip">Demo content</span></h2>
+  <p class="lead">Sample reviews for this preview — to be replaced with real client reviews.</p></div>
+  <div class="grid g3">{tests}</div>
+ </div>
+</section>'''
     body = f'''
 <section class="hero">
  <div class="hero-bg" style="background-image:url('assets/img/prince-wholesalers-night.jpg')"></div>
@@ -384,14 +394,7 @@ def page_home():
   {STEPS}
  </div>
 </section>
-
-<section class="alt">
- <div class="wrap">
-  <div class="section-head center reveal"><p class="eyebrow">Kind words</p><h2 class="chrome">What clients say <span class="demo-chip">Demo content</span></h2>
-  <p class="lead">Sample reviews for this preview — to be replaced with real client reviews.</p></div>
-  <div class="grid g3">{tests}</div>
- </div>
-</section>
+{reviews}
 {cta()}
 {jsonld()}
 '''
@@ -668,7 +671,7 @@ def page_contact():
  </div>
 </section>
 '''
-    return ('contact.html','Contact','Contact Worldbrand Classic Signs — 25 Sedgemoor Pl, Woodlands, Durban. Call or WhatsApp +27 81 400 2417 or email info@worldbrandsigns.co.za.', body)
+    return ('contact.html','Contact','Contact Worldbrand Classic Signs — 25 Sedgemoor Pl, Woodlands, Durban. Call or WhatsApp +27 81 400 2417 or email info@worldbrandclassicsigns.co.za.', body)
 
 def page_privacy():
     body = page_hero('<span class="chrome">Privacy</span> <span class="neon">policy</span>',
@@ -704,6 +707,10 @@ def page_404():
 
 # ------------------------------------------------------------------ build
 def build():
+    if LIVE:
+        shutil.rmtree(OUT, ignore_errors=True)
+        shutil.copytree(os.path.join(SRC, 'assets'), os.path.join(OUT, 'assets'))
+        shutil.copy(os.path.join(SRC, '_build', 'htaccess.live'), os.path.join(OUT, '.htaccess'))
     pages = [page_home(), page_about(), page_services()] + [page_service(s) for s in SERVICES] + \
             [page_projects(), page_clients(), page_quote(), page_contact(), page_privacy(), page_404()]
     urls = []
@@ -712,14 +719,14 @@ def build():
         navkey = (p[4] + fname) if len(p) > 4 and p[4] else fname
         base = p[5] if len(p) > 5 else None
         out = head(title, desc, fname, base) + header(navkey) + body + footer()
-        with open(os.path.join(ROOT, fname), 'w', encoding='utf-8') as f:
+        with open(os.path.join(OUT, fname), 'w', encoding='utf-8') as f:
             f.write(out)
         if fname != '404.html':
             urls.append(SITE_URL + ('' if fname == 'index.html' else fname))
-    with open(os.path.join(ROOT, 'sitemap.xml'), 'w') as f:
+    with open(os.path.join(OUT, 'sitemap.xml'), 'w') as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
                 ''.join(f'  <url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n')
-    with open(os.path.join(ROOT, 'robots.txt'), 'w') as f:
+    with open(os.path.join(OUT, 'robots.txt'), 'w') as f:
         f.write(f'User-agent: *\nAllow: /\nSitemap: {SITE_URL}sitemap.xml\n' if LIVE else 'User-agent: *\nDisallow: /\n')
     print(f'Built {len(pages)} pages ({"LIVE" if LIVE else "PREVIEW"})')
 

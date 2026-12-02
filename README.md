@@ -3,7 +3,8 @@
 Client website for **Worldbrand Classic Signs (WCS)**, Durban, built by **Talent Learn Consult (TLC)**.
 This repository on GitHub is the single source of truth for the site.
 
-- **Preview (proposal) link:** https://dionpather-afk.github.io/worldbrand-classic-signs/
+- **LIVE since 2 Dec 2026:** https://worldbrandclassicsigns.co.za (Xneelo, Basic package, TLC account)
+- **Old preview link** (https://dionpather-afk.github.io/worldbrand-classic-signs/) now forwards every page to the live site.
 - **Live domain:** https://worldbrandclassicsigns.co.za (registered on Xneelo by TLC, Dec 2026)
 - **Delivery route:** TLC Website Delivery Blueprint, Route B (code-first): GitHub Pages preview → client approval + deposit → domain + Xneelo hosting → deploy → client sign-off → Dion's go-ahead → live.
 
@@ -53,3 +54,21 @@ No server, database or secrets are needed.
 Every change is a Git commit, and each release is saved as its own branch (`release/v1.0-preview`, …).
 To roll back: `git checkout release/v1.0-preview -- .` then commit and push to `main` (or `git revert <commit>`). GitHub Pages redeploys in about a minute.
 On Xneelo: keep the previous release zip; re-upload it to roll back.
+
+## Release history
+| Version | Date | Notes |
+|---|---|---|
+| v1.0-preview | 11 Nov 2026 | Proposal on GitHub Pages |
+| v1.1 | 11 Nov 2026 | 4 real jobs added |
+| v2.0-live | 2 Dec 2026 | Live on worldbrandclassicsigns.co.za. Demo reviews removed, info@worldbrandclassicsigns.co.za, .htaccess (https, www, 404, security, caching) |
+
+## How to deploy an update to Xneelo (no passwords in GitHub)
+1. Edit content in `_build/build.py`, then run `python3 _build/build.py` (preview) and `python3 _build/build.py --live` (writes `_dist/`).
+2. Zip `_dist/` (split images into a second zip if over 3.8 MB), named with date and time.
+3. Xneelo Control Panel → worldbrandclassicsigns.co.za → File Manager → `public_html` → create a hidden test folder → upload → Extract (each zip extracts into its own folder named after the zip) → test.
+4. Backup first: rename what you replace. Then select all files in the tested folder → Move → `public_html`.
+5. Re-test live: all pages, 404, http→https, www→main address, phone size. Delete the test folder.
+
+## Rollback
+- Holding page kept on the server as `holding-page-backup.html`.
+- Every release is a branch on GitHub (`release/...`); rebuild from that branch and redeploy with the steps above.

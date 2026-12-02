@@ -14,7 +14,8 @@ LIVE = '--live' in sys.argv
 SRC = ROOT
 OUT = os.path.join(ROOT, '_dist') if LIVE else ROOT  # live build goes to _dist (not published by GitHub Pages)
 BASE_404 = '/' if LIVE else '/worldbrand-classic-signs/'
-SITE_URL = 'https://worldbrandclassicsigns.co.za/' if LIVE else 'https://dionpather-afk.github.io/worldbrand-classic-signs/'
+LIVE_URL = 'https://worldbrandclassicsigns.co.za/'
+SITE_URL = LIVE_URL if LIVE else 'https://dionpather-afk.github.io/worldbrand-classic-signs/'
 
 BIZ = {
     'name': 'Worldbrand Classic Signs',
@@ -155,7 +156,11 @@ NAV = [('index.html','Home'),('about.html','About'),('services.html','Services')
 def head(title, desc, page, base=None):
     t = f"{title} | {BIZ['name']}" if page != 'index.html' else f"{BIZ['name']} — 3D Signs, Lightboxes & Branding in Durban"
     robots = '<meta name="robots" content="index,follow">' if LIVE else '<meta name="robots" content="noindex,nofollow">'
-    canon = SITE_URL + ('' if page == 'index.html' else page)
+    # Since go-live (2 Dec 2026) the GitHub Pages preview forwards every page to the live domain.
+    if not LIVE:
+        target = LIVE_URL + ('' if page in ('index.html', '404.html') else page)
+        robots += f'\n<meta http-equiv="refresh" content="0; url={target}">'
+    canon = LIVE_URL + ('' if page == 'index.html' else page)
     base_tag = f'<base href="{base}">' if base else ''
     csp = ("default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
            "font-src 'self'; script-src 'self'; frame-src https://www.google.com https://maps.google.com; "

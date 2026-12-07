@@ -133,7 +133,7 @@
       var wa = waLink(form);
       var data = new FormData(form);
       data.append('form', form.getAttribute('data-form') || 'contact');
-      data.append('t', String(loadedAt));
+      data.append('t', String(Date.now() - loadedAt));
       btn.disabled = true;
       var label = btn.textContent; btn.textContent = 'Sending…';
       fetch(form.getAttribute('data-send') || 'send.php', { method: 'POST', body: data, credentials: 'same-origin' })

@@ -32,8 +32,8 @@ if (!in_array($host, $allowed, true)) reply(403, false, 'Not allowed');
 
 // Spam traps: hidden field must be empty; real people take a few seconds
 if (trim((string)($_POST['website'] ?? '')) !== '') reply(200, true, 'Thanks');
-$t = (int)($_POST['t'] ?? 0);
-if ($t <= 0 || (time() - intdiv($t, 1000)) < MIN_SECONDS_ON_PAGE) reply(400, false, 'Please try again');
+$elapsed = (int)($_POST['t'] ?? 0);   // milliseconds the visitor spent on the page (measured in their browser)
+if ($elapsed < MIN_SECONDS_ON_PAGE * 1000 || $elapsed > 86400000) reply(400, false, 'Please try again');
 
 // Rate limit per visitor (IP is hashed, never stored as-is)
 $dir = sys_get_temp_dir() . '/wcs-form';

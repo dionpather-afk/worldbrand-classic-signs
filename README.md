@@ -75,3 +75,10 @@ On Xneelo: keep the previous release zip; re-upload it to roll back.
 ## Rollback
 - Holding page kept on the server as `holding-page-backup.html`.
 - Every release is a branch on GitHub (`release/...`); rebuild from that branch and redeploy with the steps above.
+
+### v2.2 — 7 Dec 2026 — forms email info@ + optional WhatsApp
+- New `send.php` (built from `_build/send.php`): emails Contact and Quote form enquiries to info@worldbrandclassicsigns.co.za via Xneelo PHP mail().
+- Protections: POST only, own-site origin check, hidden spam trap, 3-second minimum, 5 sends per 10 min per visitor (hashed IP), length limits, one-line header fields, Reply-To only if a valid email.
+- After sending, the customer gets an "Also send on WhatsApp" button; if email fails, a "Send on WhatsApp" fallback (typed message kept).
+- Privacy page and FAQ wording updated. ASSET_V = 220.
+- Rollback: delete send.php; restore v2.1.1 HTML + assets/js/main.js + assets/css/style.css (branch release/v2.1.1).

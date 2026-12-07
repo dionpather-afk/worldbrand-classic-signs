@@ -81,7 +81,7 @@
     });
   }
 
-  // Forms -> pre-filled WhatsApp message (nothing is stored on this website)
+  // Forms -> email to info@ via send.php, plus an optional pre-filled WhatsApp message
   function val(form, name) {
     var el = form.elements[name];
     if (!el) return '';
@@ -90,6 +90,27 @@
       return '';
     }
     return (el.value || '').trim();
+  }
+  var loadedAt = Date.now();
+  function waLink(form) {
+    var lines = [form.getAttribute('data-wa')];
+    form.querySelectorAll('[data-label]').forEach(function (el) {
+      var v = val(form, el.getAttribute('name'));
+      if (v) lines.push('*' + el.getAttribute('data-label') + ':* ' + v);
+    });
+    return 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(lines.join('\n'));
+  }
+  function say(msg, ok, text, wa, btnText) {
+    msg.textContent = '';
+    msg.classList.toggle('bad', !ok);
+    var p = document.createElement('span'); p.textContent = text; msg.appendChild(p);
+    if (wa) {
+      var a = document.createElement('a');
+      a.className = 'btn'; a.href = wa; a.target = '_blank'; a.rel = 'noopener';
+      a.textContent = btnText;
+      msg.appendChild(document.createElement('br')); msg.appendChild(a);
+    }
+    msg.classList.add('show');
   }
   document.querySelectorAll('form[data-wa]').forEach(function (form) {
     form.addEventListener('submit', function (e) {
@@ -101,19 +122,34 @@
         el.classList.toggle('err', bad);
         if (bad) ok = false;
       });
+      var em = form.elements['email'];
+      if (em && em.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em.value)) { em.classList.add('err'); ok = false; }
       if (!ok) {
         var first = form.querySelector('.err'); if (first) first.focus();
         return;
       }
-      var lines = [form.getAttribute('data-wa')];
-      form.querySelectorAll('[data-label]').forEach(function (el) {
-        var v = val(form, el.getAttribute('name'));
-        if (v) lines.push('*' + el.getAttribute('data-label') + ':* ' + v);
-      });
-      var url = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(lines.join('\n'));
       var msg = form.querySelector('.form-msg');
-      if (msg) msg.classList.add('show');
-      window.open(url, '_blank', 'noopener');
+      var btn = form.querySelector('button[type=submit]');
+      var wa = waLink(form);
+      var data = new FormData(form);
+      data.append('form', form.getAttribute('data-form') || 'contact');
+      data.append('t', String(loadedAt));
+      btn.disabled = true;
+      var label = btn.textContent; btn.textContent = 'Sending…';
+      fetch(form.getAttribute('data-send') || 'send.php', { method: 'POST', body: data, credentials: 'same-origin' })
+        .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+        .then(function (res) {
+          if (res && res.ok) {
+            say(msg, true, 'Thank you, your message has been sent to our team by email. We\'ll be in touch soon. Want a faster reply, or need to send a photo?', wa, 'Also send on WhatsApp');
+            form.reset();
+          } else {
+            say(msg, false, (res && res.msg ? res.msg + '. ' : '') + 'Sorry, the email didn\'t go through. Please send it on WhatsApp instead, or email info@worldbrandclassicsigns.co.za.', wa, 'Send on WhatsApp');
+          }
+        })
+        .catch(function () {
+          say(msg, false, 'Sorry, we couldn\'t send that right now. Please send it on WhatsApp instead, or email info@worldbrandclassicsigns.co.za.', wa, 'Send on WhatsApp');
+        })
+        .then(function () { btn.disabled = false; btn.textContent = label; });
     });
   });
 })();

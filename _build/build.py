@@ -40,7 +40,7 @@ WA_LINK = f"https://wa.me/{BIZ['wa']}?text=" + 'Hi%20Worldbrand%20Classic%20Sign
 e = html.escape
 
 # Bump on every release that changes CSS/JS so browsers fetch the new files instead of an old cached copy
-ASSET_V = '211'
+ASSET_V = '220'
 
 # ------------------------------------------------------------------ images (WebP + sizes, v2.1)
 IMG_DIR = os.path.join(SRC, 'assets', 'img')
@@ -233,7 +233,7 @@ FAQS = [
  ("How long has Worldbrand Classic Signs been in business?",
   "Worldbrand Classic Signs was established in 2019 and is a registered company (Reg. No. 2021/117042/07)."),
  ("How do I get a quote?",
-  "Use the quote form on our website, which sends your details to us on WhatsApp, or call or WhatsApp +27 81 400 2417, or email info@worldbrandclassicsigns.co.za."),
+  "Use the quote form on our website, which emails your details to our team (with an option to send them on WhatsApp too), or call or WhatsApp +27 81 400 2417, or email info@worldbrandclassicsigns.co.za."),
 ]
 
 def faq_schema(items):
@@ -752,11 +752,11 @@ def page_clients():
 def page_quote():
     opts = ''.join(f'<option value="{e(s["name"])}" data-slug="{s["slug"]}">{e(s["name"])}</option>' for s in SERVICES)
     body = page_hero('<span class="chrome">Get a</span> <span class="neon">quote</span>',
-        'Tell us about your sign. Hit send and your details open in WhatsApp, ready to go to our team — attach your logo or a photo of the site there.',
+        'Tell us about your sign. Hit send and your details are emailed straight to our team — you can also send them on WhatsApp with a photo of your logo or site.',
         'iphone-drip-install', [('index.html','Home'),('','Get a quote')]) + f'''
 <section>
  <div class="wrap split" style="align-items:start">
-  <form class="form card reveal" data-wa="*New quote request — website*" novalidate>
+  <form class="form card reveal" data-wa="*New quote request — website*" data-form="quote" novalidate>
    <div class="row">
     <div><label for="q-name">Your name <span class="req">*</span></label><input id="q-name" name="name" data-label="Name" autocomplete="name" required></div>
     <div><label for="q-company">Business name</label><input id="q-company" name="company" data-label="Business" autocomplete="organization"></div>
@@ -781,9 +781,10 @@ def page_quote():
     <select id="q-when" name="when" data-label="Timeline"><option value="">Choose…</option><option>As soon as possible</option><option>Within 2–4 weeks</option><option>Within 1–3 months</option><option>Just planning</option></select></div>
    <div><label for="q-details">Tell us more</label><textarea id="q-details" name="details" data-label="Details" placeholder="Wording, colours, where it goes, anything else…"></textarea></div>
    <div class="choice"><label class="consent"><input type="checkbox" name="consent" required> I agree my details may be used to respond to this request (<a href="privacy.html" style="color:var(--lime)">privacy policy</a>)</label></div>
-   <button class="btn" type="submit">{ICON['wa']} Send via WhatsApp</button>
-   <p class="form-msg" role="status">WhatsApp should now open with your request filled in — just press send. Don't forget to attach your logo or a photo of the site.</p>
-   <p class="form-note">Nothing is stored on this website — your request goes straight to our WhatsApp.</p>
+   <div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
+   <button class="btn" type="submit">Send request</button>
+   <p class="form-msg" role="status" aria-live="polite"></p>
+   <p class="form-note">Your request is emailed straight to our team. You can also send it on WhatsApp — handy for attaching your logo or a photo of the site.</p>
   </form>
   <div class="reveal">
    <p class="eyebrow">Prefer to talk?</p>
@@ -827,7 +828,7 @@ def page_contact():
 </section>
 <section class="alt section-tight">
  <div class="wrap">
-  <form class="form card reveal" data-wa="*New message — website contact form*" novalidate style="max-width:820px;margin:0 auto">
+  <form class="form card reveal" data-wa="*New message — website contact form*" data-form="contact" novalidate style="max-width:820px;margin:0 auto">
    <h2 class="chrome" style="font-size:2.2rem">Send us a message</h2>
    <div class="row">
     <div><label for="c-name">Name <span class="req">*</span></label><input id="c-name" name="name" data-label="Name" autocomplete="name" required></div>
@@ -835,8 +836,9 @@ def page_contact():
    </div>
    <div><label for="c-msg">Message <span class="req">*</span></label><textarea id="c-msg" name="message" data-label="Message" required></textarea></div>
    <div class="choice"><label class="consent"><input type="checkbox" name="consent" required> I agree my details may be used to respond (<a href="privacy.html" style="color:var(--lime)">privacy policy</a>)</label></div>
-   <button class="btn" type="submit">{ICON['wa']} Send via WhatsApp</button>
-   <p class="form-msg" role="status">WhatsApp should now open with your message — just press send.</p>
+   <div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
+   <button class="btn" type="submit">Send message</button>
+   <p class="form-msg" role="status" aria-live="polite"></p>
   </form>
  </div>
 </section>
@@ -861,7 +863,7 @@ def page_privacy():
  <h2>Who we are</h2>
  <p>{BIZ['name']} (Reg. No. {BIZ['reg']}), {e(ADDR_ONE_LINE)}, {BIZ['region']}, South Africa. Contact: <a href="mailto:{BIZ['email']}" style="color:var(--lime)">{BIZ['email']}</a>.</p>
  <h2>What we collect</h2>
- <p>When you use our quote or contact form, you choose to send us your name, phone number, email address (optional) and details about your signage project. The form opens WhatsApp with your message — this website does not store your information on any server.</p>
+ <p>When you use our quote or contact form, you choose to send us your name, phone number, email address (optional) and details about your signage project. The form emails your message to our team at info@worldbrandclassicsigns.co.za, and you can choose to send it on WhatsApp as well. This website does not keep a copy of your message; to stop spam it only keeps a short-lived, anonymised count of how many messages were sent, which is cleared automatically.</p>
  <h2>Why we use it</h2>
  <ul><li>To respond to your enquiry and prepare a quote.</li><li>To plan, deliver and install your signage.</li><li>To keep records required for invoicing and tax.</li></ul>
  <p>We do not sell your information, and we don't send marketing without your permission.</p>
@@ -891,6 +893,7 @@ def build():
         shutil.rmtree(OUT, ignore_errors=True)
         shutil.copytree(os.path.join(SRC, 'assets'), os.path.join(OUT, 'assets'))
         shutil.copy(os.path.join(SRC, '_build', 'htaccess.live'), os.path.join(OUT, '.htaccess'))
+        shutil.copy(os.path.join(SRC, '_build', 'send.php'), os.path.join(OUT, 'send.php'))
     pages = [page_home(), page_about(), page_services()] + [page_service(s) for s in SERVICES] + \
             [page_projects(), page_clients(), page_quote(), page_contact(), page_faq(), page_privacy(), page_404()]
     urls = []

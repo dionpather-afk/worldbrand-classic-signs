@@ -39,6 +39,9 @@ WA_LINK = f"https://wa.me/{BIZ['wa']}?text=" + 'Hi%20Worldbrand%20Classic%20Sign
 
 e = html.escape
 
+# Bump on every release that changes CSS/JS so browsers fetch the new files instead of an old cached copy
+ASSET_V = '211'
+
 # ------------------------------------------------------------------ images (WebP + sizes, v2.1)
 IMG_DIR = os.path.join(SRC, 'assets', 'img')
 _DIMS = {}
@@ -312,7 +315,7 @@ def head(title, desc, page, base=None, extra_head=''):
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/style.css?v={ASSET_V}">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -367,7 +370,7 @@ def footer():
  </div>
 </footer>
 <a class="wa-float" href="{WA_LINK}" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp">{ICON['wa']}</a>
-<script src="assets/js/main.js" defer></script>
+<script src="assets/js/main.js?v={ASSET_V}" defer></script>
 </body>
 </html>
 '''

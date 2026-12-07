@@ -60,14 +60,16 @@ On Xneelo: keep the previous release zip; re-upload it to roll back.
 |---|---|---|
 | v1.0-preview | 11 Nov 2026 | Proposal on GitHub Pages |
 | v1.1 | 11 Nov 2026 | 4 real jobs added |
-| v2.1 | 2 Dec 2026 | Speed: WebP images in 2 sizes, 650 KB logo replaced by 10–60 KB versions, image sizes set. SEO/AEO: FAQ page + home FAQ, structured data on every page (business, breadcrumbs, services, FAQ), Twitter/OG tags, llms.txt, sitemap dates. Security: CSP header, HSTS incl. subdomains, COOP, security.txt, server signature off, backup page blocked. Mobile: long email wraps on 320 px phones. Lighthouse mobile: 94–98 speed, 100 accessibility/best practice/SEO |
+| v2.1.1 | 7 Dec 2026 | Cache-busting: CSS/JS links carry ?v= version so returning visitors get the new styling at once (fixed oval logo still showing for people with the old cached file). Bump ASSET_V in _build/build.py on every release |
+| v2.1 | 2 Dec 2026 (live 7 Dec) | Speed: WebP images in 2 sizes, 650 KB logo replaced by 10–60 KB versions, image sizes set. SEO/AEO: FAQ page + home FAQ, structured data on every page (business, breadcrumbs, services, FAQ), Twitter/OG tags, llms.txt, sitemap dates. Security: CSP header, HSTS incl. subdomains, COOP, security.txt, server signature off, backup page blocked. Mobile: long email wraps on 320 px phones. Lighthouse mobile: 94–98 speed, 100 accessibility/best practice/SEO |
 | v2.0-live | 2 Dec 2026 | Live on worldbrandclassicsigns.co.za. Demo reviews removed, info@worldbrandclassicsigns.co.za, .htaccess (https, www, 404, security, caching) |
 
 ## How to deploy an update to Xneelo (no passwords in GitHub)
 1. Edit content in `_build/build.py`, then run `python3 _build/build.py` (preview) and `python3 _build/build.py --live` (writes `_dist/`).
 2. Zip `_dist/` (split images into a second zip if over 3.8 MB), named with date and time.
 3. Xneelo Control Panel → worldbrandclassicsigns.co.za → File Manager → `public_html` → create a hidden test folder → upload → Extract (each zip extracts into its own folder named after the zip) → test.
-4. Backup first: rename what you replace. Then select all files in the tested folder → Move → `public_html`.
+4. Backup first: select the live files → Compress (zip, name without dots). Xneelo's File Manager CANNOT overwrite (only Skip/Cancel/Rename), and bulk moves out of public_html can stall — so delete the old live files, then select all files in the tested folder → Move → `public_html` (about 1 minute offline).
+   Bump `ASSET_V` before building so browsers don't keep an old cached stylesheet.
 5. Re-test live: all pages, 404, http→https, www→main address, phone size. Delete the test folder.
 
 ## Rollback
